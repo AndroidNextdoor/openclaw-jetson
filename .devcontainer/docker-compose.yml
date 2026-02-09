@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   openclaw:
     build:
@@ -16,7 +14,7 @@ services:
       - openclaw-config:/home/openclaw/.openclaw
       - openclaw-workspace:/home/openclaw/openclaw/workspace
       - /etc/nv_tegra_release:/etc/nv_tegra_release:ro
-      - /tmp/argus_socket:/tmp/argus_socket
+      - /tmp/argus_socket:/tmp/argus_socket:ro
     networks:
       - openclaw-internal
     # No exposed ports - access via Cloudflare Tunnel only
@@ -40,14 +38,18 @@ services:
   ollama:
     image: dustynv/ollama:r36.4.0
     runtime: nvidia
-    user: "1000:1000"
+    # Note: dustynv/ollama requires root for GPU init and /data/logs creation.
+    # Security maintained via: no-new-privileges, cap_drop ALL, network isolation, memory limits.
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["mkdir -p /data/logs /data/models/ollama/models && exec ollama serve"]
     environment:
       - NVIDIA_VISIBLE_DEVICES=all
-      - OLLAMA_HOST=127.0.0.1
+      - OLLAMA_HOST=0.0.0.0
       - OLLAMA_MODELS=/data/models/ollama/models
       - OLLAMA_NUM_PARALLEL=1
       - OLLAMA_MAX_LOADED_MODELS=1
     volumes:
+      - ollama-data:/data
       - ollama-models:/data/models/ollama/models
       - /etc/nv_tegra_release:/etc/nv_tegra_release:ro
     networks:
@@ -70,7 +72,7 @@ services:
           memory: 4G
 
   cloudflared:
-    image: cloudflare/cloudflared:latest
+    image: cloudflare/cloudflared:2025.2.1
     user: "1000:1000"
     environment:
       - TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN}
@@ -98,4 +100,5 @@ networks:
 volumes:
   openclaw-config:
   openclaw-workspace:
+  ollama-data:
   ollama-models:

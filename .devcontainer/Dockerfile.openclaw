@@ -3,8 +3,8 @@ FROM ubuntu:22.04
 ARG DEBIAN_FRONTEND=noninteractive
 ARG NODE_MAJOR=22
 
-RUN apt-get update && apt-get install -y \
-    curl wget git ca-certificates gnupg build-essential sudo \
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl git ca-certificates gnupg build-essential python3 python3-pip \
     && rm -rf /var/lib/apt/lists/*
 
 # Install Node.js 22
@@ -14,12 +14,12 @@ RUN mkdir -p /etc/apt/keyrings \
     && apt-get update && apt-get install -y nodejs \
     && rm -rf /var/lib/apt/lists/*
 
-# Create non-root user for security
+# Pre-create directories as root before switching user
+RUN mkdir -p /opt/clawdstrike /home/openclaw/.openclaw /home/openclaw/openclaw/workspace /home/openclaw/plugins
+
+# Create non-root user (no sudo - all root ops done at build time)
 RUN useradd -m -u 1000 -s /bin/bash openclaw \
-    && mkdir -p /home/openclaw/.openclaw /home/openclaw/openclaw/workspace /opt/clawdstrike \
-    && chown -R openclaw:openclaw /home/openclaw /opt/clawdstrike \
-    && echo "openclaw ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers.d/openclaw
+    && chown -R openclaw:openclaw /home/openclaw /opt/clawdstrike
 
 USER openclaw
 WORKDIR /workspace
-EXPOSE 18789

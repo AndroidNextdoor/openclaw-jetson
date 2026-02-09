@@ -4,6 +4,10 @@
   "service": "openclaw",
   "workspaceFolder": "/workspace",
   "forwardPorts": [18789, 11434],
+  "portsAttributes": {
+    "18789": { "label": "OpenClaw Gateway", "onAutoForward": "silent", "requireLocalPort": true },
+    "11434": { "label": "Ollama API", "onAutoForward": "silent", "requireLocalPort": true }
+  },
   "postCreateCommand": "/bin/bash .devcontainer/post-create.sh",
   "remoteUser": "openclaw"
 }
