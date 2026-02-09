@@ -1,0 +1,18 @@
+# Environment files with secrets
+.devcontainer/.env
+
+# Editor
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Node modules (if any local builds)
+node_modules/

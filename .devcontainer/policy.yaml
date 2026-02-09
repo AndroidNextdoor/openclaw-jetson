@@ -1,0 +1,41 @@
+version: "clawdstrike-v1.0"
+extends: clawdstrike:ai-agent-minimal
+
+egress:
+  mode: allowlist
+  allowed_domains:
+    - "api.anthropic.com"
+    - "localhost"
+    - "127.0.0.1"
+    - "ollama"
+    - "api.github.com"
+    - "github.com"
+    - "pypi.org"
+    - "registry.npmjs.org"
+    - "*.cloudflare.com"
+    - "*.cloudflareaccess.com"
+
+filesystem:
+  forbidden_paths:
+    - "~/.ssh"
+    - "~/.aws"
+    - "~/.gnupg"
+    - ".env"
+    - "*.pem"
+    - "*.key"
+    - "/etc/passwd"
+    - "/etc/shadow"
+    - "/etc/sudoers"
+    - "/proc"
+    - "/sys"
+    - "/root"
+
+rate_limits:
+  requests_per_minute: 60
+  tokens_per_minute: 100000
+
+audit:
+  enabled: true
+  log_path: "/home/openclaw/.openclaw/audit.log"
+
+on_violation: cancel

@@ -1,0 +1,101 @@
+version: '3.8'
+
+services:
+  openclaw:
+    build:
+      context: .
+      dockerfile: Dockerfile.openclaw
+    runtime: nvidia
+    user: "1000:1000"
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=compute,utility
+      - HOME=/home/openclaw
+    volumes:
+      - ..:/workspace:cached
+      - openclaw-config:/home/openclaw/.openclaw
+      - openclaw-workspace:/home/openclaw/openclaw/workspace
+      - /etc/nv_tegra_release:/etc/nv_tegra_release:ro
+      - /tmp/argus_socket:/tmp/argus_socket
+    networks:
+      - openclaw-internal
+    # No exposed ports - access via Cloudflare Tunnel only
+    depends_on:
+      ollama:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /tmp:noexec,nosuid,size=100m
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+        reservations:
+          memory: 1G
+    command: sleep infinity
+
+  ollama:
+    image: dustynv/ollama:r36.4.0
+    runtime: nvidia
+    user: "1000:1000"
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - OLLAMA_HOST=127.0.0.1
+      - OLLAMA_MODELS=/data/models/ollama/models
+      - OLLAMA_NUM_PARALLEL=1
+      - OLLAMA_MAX_LOADED_MODELS=1
+    volumes:
+      - ollama-models:/data/models/ollama/models
+      - /etc/nv_tegra_release:/etc/nv_tegra_release:ro
+    networks:
+      - openclaw-internal
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:11434/api/tags"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    deploy:
+      resources:
+        limits:
+          memory: 5G
+        reservations:
+          memory: 4G
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    user: "1000:1000"
+    environment:
+      - TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN}
+    command: tunnel run
+    networks:
+      - openclaw-internal
+    depends_on:
+      - openclaw
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+    profiles:
+      - tunnel
+
+networks:
+  openclaw-internal:
+    driver: bridge
+
+volumes:
+  openclaw-config:
+  openclaw-workspace:
+  ollama-models:

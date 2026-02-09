@@ -1,0 +1,9 @@
+{
+  "name": "OpenClaw on Jetson",
+  "dockerComposeFile": "docker-compose.yml",
+  "service": "openclaw",
+  "workspaceFolder": "/workspace",
+  "forwardPorts": [18789, 11434],
+  "postCreateCommand": "/bin/bash .devcontainer/post-create.sh",
+  "remoteUser": "openclaw"
+}
